@@ -2,3 +2,5 @@ pyserial>=3.5
 rapidocr-onnxruntime>=1.4.0
 opencv-python>=4.9
 numpy>=1.24
+
+pypinyin>=0.50

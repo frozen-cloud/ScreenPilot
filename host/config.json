@@ -16,8 +16,8 @@
   "_send_point_help": "键盘收起后右下角绿色发送按钮中心坐标（1080x2412 实测）",
   "send_point": [985, 2267],
 
-  "_send_mode_help": "tap=先按 BACK 收键盘再点发送按钮（默认，通用）；enter=直接按回车（手机需先开启 微信-设置-聊天-回车键发送消息）",
-  "send_mode": "tap",
+  "_send_mode_help": "enter=直接按回车发送（需手机开启 微信→我→设置→聊天→回车键发送消息，已实测可用）；tap=先按 BACK 收键盘再点发送按钮",
+  "send_mode": "enter",
 
   "_poll_help": "每轮截图+OCR的间隔秒数",
   "poll_interval_sec": 3

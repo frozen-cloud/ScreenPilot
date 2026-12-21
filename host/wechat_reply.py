@@ -282,7 +282,7 @@ def send_text(dev: Device, cfg: dict):
     hide the keyboard (BACK) then TAP the green send button at the bottom-right.
     Set send_mode="enter" if the phone has 微信-设置-聊天-回车键发送消息 enabled.
     """
-    mode = cfg.get("send_mode", "tap")
+    mode = cfg.get("send_mode", "enter")
     if mode == "enter":
         dev.command("KEY_PRESS", {"key": "ENTER"})
         return

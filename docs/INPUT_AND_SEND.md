@@ -96,7 +96,31 @@
 
 ---
 
-## 5. 上位机与配置对应
+## 5. 一条命令发送（固化 HID 操作）
+
+上述 4 步已固化在 `host/send_text.py`，上层（人或大模型）只需要一条指令：
+
+```bash
+.venv/Scripts/python.exe send_text.py "床前明月光，疑是地上霜。"
+```
+
+脚本自动完成：`TAP input_point` 聚焦 → （可选 `--clear N` 退格清空）→ 中文转拼音、按标点分句、每段最多 10 字 → 逐段 `INPUT + space` → `send_mode` 对应发送（默认 `enter`，可用 `--send-mode tap`）。
+
+常用参数：
+
+| 参数 | 说明 |
+|---|---|
+| `--dry-run` | 只打印拼音分段计划，不操作设备 |
+| `--clear N` | 发送前连按 N 次退格清空输入框（默认 0；每条命令往返约 0.5s，非必要不按） |
+| `--max-chars N` | 每段最多汉字数，默认 10 |
+| `--send-mode enter\|tap` | 覆盖 config 中的发送方式 |
+| `--port COM10` | 覆盖串口 |
+
+实测：`send_text.py "明天见" --clear 6` 一条命令 11.6s 完成（含 TAP 归零约 5s + 6 次退格 3s）；不带 `--clear` 约 6–7s。
+
+---
+
+## 6. 上位机与配置对应
 
 `host/config.json`：
 
@@ -105,15 +129,13 @@
   "screen_size": [1080, 2412],
   "input_point": [455, 2180],
   "send_point": [985, 2267],
-  "send_mode": "tap"
+  "send_mode": "enter"
 }
 ```
 
-`host/wechat_reply.py` 的 `reply()` 流程：
-
-1. `TAP input_point` 聚焦输入框
-2. `INPUT {text: reply_pinyin, confirm: "space"}` 拼音 + 空格选字
-3. `send_mode == "tap"`：`KEY_PRESS BACK` 收键盘 → 等 0.9s → `TAP send_point`
-   `send_mode == "enter"`：`KEY_PRESS ENTER`（需手机已开“回车键发送消息”）
+- 单条发送：`host/send_text.py`（见第 5 节，默认 `send_mode=enter` 已真机验证）
+- 自动回复流程：`host/wechat_reply.py` 的 `reply()`：`TAP input_point` → `INPUT {text: reply_pinyin, confirm: "space"}` → `send_text()`
+  - `send_mode == "enter"`：`KEY_PRESS ENTER`（手机已开“回车键发送消息”；实测可用）
+  - `send_mode == "tap"`：`KEY_PRESS BACK` 收键盘 → 等 0.9s → `TAP send_point`（坐标受鼠标灵敏度影响，可能点不中，优先用 enter）
 
 固件侧无需改动：`TAP`、`INPUT`、`KEY_PRESS`(BACK/ENTER) 命令均已支持并在真机验证过。
