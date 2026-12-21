@@ -88,7 +88,7 @@
 4. **识别不到 BLE 设备**：NimBLE 2.x 不会自动把设备名放进广播包，安卓列表不显示无名设备；`generateDeviceId()` 在 WiFi 未初始化时用 `millis()` 回退成 `udid-xxxxxx`，每次开机变化。两处都已修。
 5. **ACK 误判**：`RESPONSE_SENT` 曾导致串口 ACK 判失败；`SET_CONFIG` 在无 MQTT 时也会返回 `FAILED`，但配置**实际已保存成功**，不要据此重试。
 6. **CAPTURE 响应顺序**：先发 `IMG:<base64>` 再发 `ACK:`，上位机解析要按此顺序，不能见到 ACK 就停。
-7. **中文输入与发送**：标准 BLE HID 键盘无法直接输出中文，中文回复走「拼音 → 空格选字」；安卓微信 **ENTER 默认是换行/不发送**（真机截图实测），发送需「KEY_PRESS BACK 收键盘 → TAP 发送按钮 (985,2267)」（屏幕 1080×2412），或者手机开启 微信→我→设置→聊天→回车键发送消息。详见 `docs/INPUT_AND_SEND.md`；`host/wechat_reply.py` 的 `reply()`/`send_text()` 已按此实现。
+7. **中文输入与发送**：标准 BLE HID 键盘无法直接输出中文，中文回复走「拼音 → 空格选字」；安卓微信 **ENTER 默认是换行/不发送**（真机截图实测），发送方式为手机开启 微信→我→设置→聊天→回车键发送消息 后按 `ENTER`（开启后微信不再显示发送按钮，旧的 TAP 点发送按钮方案作废）。详见 `docs/INPUT_AND_SEND.md`；`host/wechat_reply.py` 的 `reply()`/`send_text()` 已按此实现。
 8. **推送 GitHub**：本机无 `gh` CLI、无缓存凭据；用 `x-access-token` 临时 URL 推送成功，务必确认 token 未写入 `.git/config`（已清理）。
 
 ---
@@ -133,3 +133,5 @@ cd host && .venv/Scripts/python.exe preview.py --set aec=0 aec_value=700 wb_mode
 ## 最新：微信发送 SKILL（2026-12-21 23:52）
 
 发送统一用 `host/send_text.py "词|拼音 ..."`（大模型直接分词给拼音，不调 pypinyin/jieba），固件一条 `SEND_MESSAGE`（`fast_words=true` 逐词空格选首选）完成聚焦/清空/输入/回车。单引号不是安卓百度输入法的分词符，不要用。完整规则、踩坑与实测见 [docs/INPUT_AND_SEND.md](docs/INPUT_AND_SEND.md)。
+
+更新（2026-12-22 00:03）：微信已无发送按钮，只用 `ENTER` 发送；新增 `host/wechat_watch.py`（每 1s ADB 截屏，哈希变化才 OCR，检测到对方新消息输出并退出），真机已跑通多轮对话；实测同音错例补充：`再|zai → 在`。ADB 仅用于截图读取聊天，不参与发送。

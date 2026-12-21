@@ -27,7 +27,7 @@ ScreenPilot 是基于 [antgroup/BlueHIDFlow](https://github.com/antgroup/BlueHID
                           安卓手机 ◀──BLE HID(键鼠合一)── ESP32-S3 ◀──TAP/INPUT/KEY_PRESS
 ```
 
-标准 BLE HID 键盘**不能直接输入中文**，因此中文回复通过“拼音输入 → 空格选字 → 点击发送按钮”实现，需要手机输入法处于**中文拼音状态**。安卓微信里 `ENTER` 默认是换行不是发送，所以发送靠键盘收起后点右下角绿色「发送」按钮（实测坐标 1080×2412 下 `(985, 2267)`），或提前在手机微信「我 → 设置 → 聊天 → 回车键发送消息」打开开关。详见 [`docs/INPUT_AND_SEND.md`](docs/INPUT_AND_SEND.md)。
+标准 BLE HID 键盘**不能直接输入中文**，中文回复走「大模型给出 `词|拼音` → 逐词拼音 + 空格选字 → `ENTER` 发送」，需要手机输入法处于**中文拼音状态**。**微信已无发送按钮**：开启「我 → 设置 → 聊天 → 回车键发送消息」后界面不显示右下角发送按钮，发送只按回车。详见 [`docs/INPUT_AND_SEND.md`](docs/INPUT_AND_SEND.md)。
 
 ## 硬件与引脚
 
