@@ -1,0 +1,15 @@
+{
+  "port": "COM10",
+  "baud": 115200,
+  "rotate": 180,
+  "knowledge_file": "knowledge.json",
+  "match_threshold": 0.62,
+
+  "ime": "pinyin",
+
+  "_input_point_help": "微信输入框在手机屏幕上的像素坐标，用 CALIBRATE/TAP 命令校准后填写",
+  "input_point": [540, 2210],
+
+  "_poll_help": "每轮截图+OCR的间隔秒数",
+  "poll_interval_sec": 3
+}

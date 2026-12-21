@@ -272,12 +272,9 @@ ConfigProviderRegistry& ConfigProviderRegistry::instance() {
 }
 
 void ConfigProviderRegistry::registerProvider(IConfigProvider* p) {
-    if (_count >= MAX_PROVIDERS) {
-        Serial.printf("[ConfigProvider] 注册表已满，无法注册: %s\n", p->sectionName());
-        return;
-    }
+    // No Serial output: providers self-register during static initialization.
+    if (_count >= MAX_PROVIDERS) return;
     _providers[_count++] = p;
-    Serial.printf("[ConfigProvider] 注册: %s\n", p->sectionName());
 }
 
 IConfigProvider* ConfigProviderRegistry::find(const char* section) {

@@ -118,8 +118,10 @@ public:
             newMode = HIDMode::KEYBOARD;
         } else if (strcmp(modeStr, "mouse") == 0 || strcmp(modeStr, "MOUSE") == 0) {
             newMode = HIDMode::MOUSE;
+        } else if (strcmp(modeStr, "combined") == 0 || strcmp(modeStr, "COMBINED") == 0) {
+            newMode = HIDMode::COMBINED;
         } else {
-            Serial.printf("CMD: 未知模式: %s (可选: keyboard, mouse)\n", modeStr);
+            Serial.printf("CMD: 未知模式: %s (可选: keyboard, mouse, combined)\n", modeStr);
             return FAILED;
         }
 

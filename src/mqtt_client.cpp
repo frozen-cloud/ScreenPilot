@@ -4,6 +4,7 @@
 // 2026-04-02
 
 #include "mqtt_client.h"
+#include <WiFi.h>
 #include "config.h"
 #include "config_manager.h"
 

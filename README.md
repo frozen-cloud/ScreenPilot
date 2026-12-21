@@ -1,3 +1,12 @@
+# ScreenPilot（屏幕领航）
+
+> **本项目是 [antgroup/BlueHIDFlow](https://github.com/antgroup/BlueHIDFlow) 的改造版本**，
+> 针对 ESP32-S3-CAM N16R8（OV5640）实现了摄像头截图 + BLE 键鼠合一 HID + 本地 OCR 自动回复微信。
+> **请先阅读 [SCREENPILOT.md](SCREENPILOT.md)** 了解新架构（USB 串口直连，不再依赖 MQTT/AP）。
+> 以下内容为上游 BlueHIDFlow 的原始文档，保留作为参考与鸣谢。
+
+---
+
 # BlueHIDFlow Firmware
 
 **BLE HID Mobile Automation Tool** — 开源移动端自动化测试工具，运行在 ESP32-S3 上，通过 BLE HID 控制移动设备。

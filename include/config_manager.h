@@ -101,19 +101,21 @@ struct AIConfig {
 // ============================================
 enum class HIDMode : uint8_t {
     KEYBOARD = 0,   // 键盘模式：文字输入、系统键、媒体键
-    MOUSE = 1       // 鼠标模式：精确定位点击
+    MOUSE = 1,      // 鼠标模式：精确定位点击
+    COMBINED = 2    // 键鼠合一：同一 BLE HID 设备同时上报键盘+鼠标（本项目的默认模式）
 };
 
 struct BluetoothConfig {
     String deviceName;
     HIDMode hidMode;
 
-    BluetoothConfig() : deviceName(""), hidMode(HIDMode::KEYBOARD) {}
+    BluetoothConfig() : deviceName("BlueHIDFlow-COMBO"), hidMode(HIDMode::COMBINED) {}
 
     String getHidModeName() const {
         switch(hidMode) {
             case HIDMode::KEYBOARD: return "键盘模式";
             case HIDMode::MOUSE: return "鼠标模式";
+            case HIDMode::COMBINED: return "键鼠合一模式";
             default: return "未知";
         }
     }

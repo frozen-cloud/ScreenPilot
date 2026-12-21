@@ -1,6 +1,7 @@
 // BlueHIDFlow 配置管理器实现
 #include "config_manager.h"
 #include <WiFi.h>
+#include <esp_mac.h>
 
 ConfigManager configManager;
 
@@ -65,24 +66,14 @@ bool ConfigManager::load() {
     _config.bluetooth.deviceName = readString(KEY_BT_NAME);
     {
         uint8_t rawMode = _prefs.getUChar(KEY_BT_MODE, static_cast<uint8_t>(_config.bluetooth.hidMode));
-        // NVS 迁移：旧枚举值 0(AUTO)/1(DIGITIZER)/2(MOUSE)
-        //           新枚举值 0(KEYBOARD)/1(MOUSE)
-        if (rawMode == 2) {
-            // 旧 MOUSE(2) → 新 MOUSE(1)
-            _config.bluetooth.hidMode = HIDMode::MOUSE;
-            _prefs.putUChar(KEY_BT_MODE, static_cast<uint8_t>(HIDMode::MOUSE));
-            Serial.println("[Config] HID模式迁移: 旧MOUSE(2) → 新MOUSE(1)");
-        } else if (rawMode == 1) {
-            // 新 MOUSE(1) 直接使用
+        // 模式枚举: 0=KEYBOARD, 1=MOUSE, 2=COMBINED(默认, 键鼠合一)
+        if (rawMode == 1) {
             _config.bluetooth.hidMode = HIDMode::MOUSE;
         } else if (rawMode == 0) {
-            // KEYBOARD(0) 或旧 AUTO(0) 都映射为 KEYBOARD
             _config.bluetooth.hidMode = HIDMode::KEYBOARD;
         } else {
-            // 其他旧值（如 DIGITIZER=1）映射为 KEYBOARD
-            _config.bluetooth.hidMode = HIDMode::KEYBOARD;
-            _prefs.putUChar(KEY_BT_MODE, static_cast<uint8_t>(HIDMode::KEYBOARD));
-            Serial.printf("[Config] HID模式迁移: 未知值(%d) → KEYBOARD(0)\n", rawMode);
+            // 2 或未知值 → 键鼠合一（本项目默认）
+            _config.bluetooth.hidMode = HIDMode::COMBINED;
         }
     }
 
@@ -286,11 +277,11 @@ String ConfigManager::getValidationErrors() const {
 }
 
 String ConfigManager::generateDeviceId() const {
-    // 优先使用 WiFi MAC 地址生成设备 ID
+    // 直接从 eFuse 读取出厂 MAC，保证每次开机设备名一致（WiFi 未初始化时
+    // WiFi.macAddress() 可能返回全 0 或临时值）。
     uint8_t mac[6];
-    WiFi.macAddress(mac);
+    esp_read_mac(mac, ESP_MAC_WIFI_STA);
 
-    // 检查 MAC 地址是否有效（全 0 表示获取失败）
     bool macValid = false;
     for (int i = 0; i < 6; i++) {
         if (mac[i] != 0) {
@@ -301,13 +292,13 @@ String ConfigManager::generateDeviceId() const {
 
     char id[32];
     if (macValid) {
-        // 使用完整 MAC 地址生成 ID（无前缀，纯 MAC 地址）
         snprintf(id, sizeof(id), "%02X%02X%02X%02X%02X%02X",
                  mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     } else {
-        // MAC 地址获取失败，使用时间戳后 6 位
-        unsigned long timestamp = millis();
-        snprintf(id, sizeof(id), "udid-%06lu", timestamp % 1000000);
+        // 极端情况下的兜底：使用芯片 eFuse MAC 数值
+        uint64_t ef = ESP.getEfuseMac();
+        snprintf(id, sizeof(id), "DF%08X%04X",
+                 (uint32_t)(ef >> 16), (uint16_t)(ef & 0xFFFF));
     }
 
     Serial.printf("[Config] 生成设备 ID: %s\n", id);

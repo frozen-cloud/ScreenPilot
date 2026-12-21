@@ -14,12 +14,13 @@
 #include "web_server.h"
 #include "config.h"
 
-// 功能模块（摄像头暂时禁用）
-// #include "camera_server.h"
+// 功能模块
+#include "camera_server.h"
 #include "ble_hid.h"
 #include "mqtt_client.h"
 #include "command_handler.h"
 #include "led_control.h"
+#include "serial_protocol.h"
 
 // 模块管理
 #include "module.h"
@@ -31,7 +32,7 @@
 extern ConfigManager configManager;
 extern ConnectionManager connectionManager;
 extern ConfigWebServer webServer;
-// extern CameraServer cameraServer;  // 摄像头暂时禁用
+extern CameraServer cameraServer;
 extern BLEHIDDevice bleHid;
 extern MqttClient mqtt;
 extern LogManager logManager;
@@ -95,11 +96,17 @@ void setup() {
     mgr.registerModule(&modConfig);   // 优先级 0
     mgr.registerModule(&modLog);      // 优先级 10
     mgr.registerModule(&modLED);      // 优先级 20
+#ifndef BLUEHID_USB_ONLY
     mgr.registerModule(&modConn);     // 优先级 30
+#endif
     mgr.registerModule(&modBLE);      // 优先级 40
+#ifndef BLUEHID_USB_ONLY
     mgr.registerModule(&modMQTT);     // 优先级 50
+#endif
     mgr.registerModule(&modCmd);      // 优先级 60
+#ifndef BLUEHID_USB_ONLY
     mgr.registerModule(&modWeb);      // 优先级 70
+#endif
 
     // 设置连接管理器回调（在模块初始化前）
     connectionManager.onWiFiConnected(onWiFiConnected);
@@ -109,6 +116,21 @@ void setup() {
 
     // 按优先级初始化所有模块
     mgr.setupAll();
+
+    // 摄像头（OV5640 板载）— 不依赖 WiFi
+    cameraServer.begin();
+
+    // 命令处理器 — 不依赖 MQTT，USB 串口命令也能用
+    cmdHandler.begin();
+
+    // BLE HID 在 setup 阶段就启动，不依赖 WiFi 回调
+    {
+        String bleName = configManager.bluetooth().deviceName;
+        if (bleName.length() == 0) bleName = configManager.generateDeviceId();
+        bleHid.begin(bleName.c_str(), configManager.bluetooth().hidMode);
+        Serial.printf("[Main] BLE HID 已启动: %s, 模式: %s\n",
+                      bleName.c_str(), bleHid.getModeName());
+    }
 
     // AP 模式信息
     if (connectionManager.isInAPMode()) {
@@ -236,6 +258,12 @@ void loop() {
 
     // 通过模块管理器执行所有模块的 loop()
     ModuleManager::instance().loopAll();
+
+    // USB 串口命令通道
+    serialProtocol.loop();
+
+    // 摄像头定时拍照（若启用）
+    cameraServer.loop();
 
     // AP 模式下仅处理 Web 和 LED
     if (connectionManager.isInAPMode()) {

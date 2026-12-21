@@ -51,6 +51,9 @@ Thumbs.db
 test/*.jpg
 test/*.png
 
+# ScreenPilot host captures (personal photos of your phone)
+host/frames/
+
 # Samples
 samples/
 

@@ -7,12 +7,9 @@ HIDModeRegistry& HIDModeRegistry::instance() {
 }
 
 void HIDModeRegistry::registerMode(IHIDMode* mode) {
-    if (_count >= MAX_MODES) {
-        Serial.printf("[HID] 模式注册表已满，无法注册: %s\n", mode->name());
-        return;
-    }
+    // No Serial output: modes self-register during static initialization.
+    if (_count >= MAX_MODES) return;
     _modes[_count++] = mode;
-    Serial.printf("[HID] 注册 HID 模式: %s (id=%d)\n", mode->name(), (int)mode->id());
 }
 
 IHIDMode* HIDModeRegistry::getMode(HIDMode id) {

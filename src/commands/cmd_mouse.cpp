@@ -15,7 +15,7 @@ public:
     CommandResult execute(CommandContext& ctx) override {
         Serial.println("CMD: ===== 执行 TAP 命令 =====");
 
-        if (ctx.hid.getCurrentMode() != HIDMode::MOUSE) {
+        if (ctx.hid.getCurrentMode() != HIDMode::MOUSE && ctx.hid.getCurrentMode() != HIDMode::COMBINED) {
             Serial.println("CMD: 错误 - TAP 命令需要鼠标模式，请使用 SWITCH_MODE 切换");
             return FAILED;
         }
@@ -77,7 +77,7 @@ public:
     CommandResult execute(CommandContext& ctx) override {
         Serial.println("CMD: ===== 执行 SWIPE 命令 =====");
 
-        if (ctx.hid.getCurrentMode() != HIDMode::MOUSE) {
+        if (ctx.hid.getCurrentMode() != HIDMode::MOUSE && ctx.hid.getCurrentMode() != HIDMode::COMBINED) {
             Serial.println("CMD: 错误 - SWIPE 命令需要鼠标模式，请使用 SWITCH_MODE 切换");
             return FAILED;
         }
@@ -149,7 +149,7 @@ public:
     CommandResult execute(CommandContext& ctx) override {
         Serial.println("CMD: ===== 执行方向滑动命令 =====");
 
-        if (ctx.hid.getCurrentMode() != HIDMode::MOUSE) {
+        if (ctx.hid.getCurrentMode() != HIDMode::MOUSE && ctx.hid.getCurrentMode() != HIDMode::COMBINED) {
             Serial.println("CMD: 错误 - 方向滑动命令需要鼠标模式，请使用 SWITCH_MODE 切换");
             return FAILED;
         }
@@ -207,7 +207,7 @@ public:
     CommandResult execute(CommandContext& ctx) override {
         Serial.println("CMD: ===== 执行校准命令 =====");
 
-        if (ctx.hid.getCurrentMode() != HIDMode::MOUSE) {
+        if (ctx.hid.getCurrentMode() != HIDMode::MOUSE && ctx.hid.getCurrentMode() != HIDMode::COMBINED) {
             Serial.println("CMD: 错误 - CALIBRATE 命令需要鼠标模式，请使用 SWITCH_MODE 切换");
             return FAILED;
         }

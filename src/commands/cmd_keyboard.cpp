@@ -106,7 +106,7 @@ public:
     CommandResult execute(CommandContext& ctx) override {
         Serial.println("CMD: 执行 INPUT 命令");
 
-        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD) {
+        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD && ctx.hid.getCurrentMode() != HIDMode::COMBINED) {
             Serial.println("CMD: 错误 - INPUT 命令需要键盘模式，请使用 SWITCH_MODE 切换");
             return FAILED;
         }
@@ -167,7 +167,7 @@ public:
     CommandResult execute(CommandContext& ctx) override {
         Serial.println("CMD: 执行 KEY_PRESS 命令");
 
-        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD) {
+        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD && ctx.hid.getCurrentMode() != HIDMode::COMBINED) {
             Serial.println("CMD: 错误 - KEY_PRESS 命令需要键盘模式");
             return FAILED;
         }
@@ -253,7 +253,7 @@ public:
     CommandResult execute(CommandContext& ctx) override {
         Serial.println("CMD: 执行 KEY_COMBO 命令");
 
-        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD) {
+        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD && ctx.hid.getCurrentMode() != HIDMode::COMBINED) {
             Serial.println("CMD: 错误 - KEY_COMBO 命令需要键盘模式");
             return FAILED;
         }
@@ -301,7 +301,7 @@ public:
     const char* name() const override { return "HOME"; }
     CommandResult execute(CommandContext& ctx) override {
         Serial.println("CMD: 执行 HOME 命令");
-        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD) {
+        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD && ctx.hid.getCurrentMode() != HIDMode::COMBINED) {
             Serial.println("CMD: 错误 - HOME 命令需要键盘模式");
             return FAILED;
         }
@@ -322,7 +322,7 @@ public:
     const char* name() const override { return "BACK"; }
     CommandResult execute(CommandContext& ctx) override {
         Serial.println("CMD: 执行 BACK 命令");
-        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD) {
+        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD && ctx.hid.getCurrentMode() != HIDMode::COMBINED) {
             Serial.println("CMD: 错误 - BACK 命令需要键盘模式");
             return FAILED;
         }
@@ -343,7 +343,7 @@ public:
     const char* name() const override { return "VOLUME_UP"; }
     CommandResult execute(CommandContext& ctx) override {
         Serial.println("CMD: 执行 VOLUME_UP 命令");
-        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD) {
+        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD && ctx.hid.getCurrentMode() != HIDMode::COMBINED) {
             Serial.println("CMD: 错误 - VOLUME_UP 命令需要键盘模式");
             return FAILED;
         }
@@ -364,7 +364,7 @@ public:
     const char* name() const override { return "VOLUME_DOWN"; }
     CommandResult execute(CommandContext& ctx) override {
         Serial.println("CMD: 执行 VOLUME_DOWN 命令");
-        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD) {
+        if (ctx.hid.getCurrentMode() != HIDMode::KEYBOARD && ctx.hid.getCurrentMode() != HIDMode::COMBINED) {
             Serial.println("CMD: 错误 - VOLUME_DOWN 命令需要键盘模式");
             return FAILED;
         }

@@ -4,6 +4,7 @@
 #define CAMERA_SERVER_H
 
 #include <Arduino.h>
+#include <WiFi.h>
 #include <WebServer.h>
 #include <esp_camera.h>
 #include "config_manager.h"
@@ -13,7 +14,7 @@
 // ============================================================
 // 摄像头配置常量
 // ============================================================
-#define CAMERA_MODEL              "OV2640"
+#define CAMERA_MODEL              "OV5640"
 #define MAX_JPEG_BUFFER_SIZE      (1024 * 150)  // 150KB，适应更高分辨率
 
 // OV2640 引脚配置 (ESP32-S3)
@@ -117,6 +118,11 @@ public:
     // 状态
     bool isInitialized() const { return _frameBuffer != nullptr; }  // 返回帧缓冲区是否已分配
     bool isCameraReady() const { return _cameraInitialized; }  // 摄像头硬件是否已初始化
+
+    // 传感器参数调节（通过 CAM_SET 命令实时调曝光/白平衡等）
+    // 支持: aec(0/1), aec_value, agc(0/1), agc_gain, brightness(-2..2),
+    //       contrast(-2..2), saturation(-2..2), wb_mode, awb(0/1), awb_gain(0/1)
+    int setSensorParam(const char* name, int value);
 
     // 坐标映射器
     CoordinateMapper& mapper() { return _mapper; }

@@ -1,104 +1,59 @@
-// BlueHIDFlow BLE HID - 键盘模式实现
-// 独立编译单元，避免与 Mouse 库的枚举冲突
-//
-// KeyboardImpl 继承 IKeyboardImpl 接口，封装 HijelHID_BLEKeyboard
-
+// BlueHIDFlow BLE HID - keyboard key mapping (library-free)
+// The COMBINED mode uses ble_hid_combined.cpp; these mappings are shared.
 #include "ble_hid.h"
-#include "config_manager.h"
-#include <HijelHID_BLEKeyboard.h>
 
-// ============================================
-// 键盘实现类
-// ============================================
-struct BLEHIDDevice::KeyboardImpl : public IKeyboardImpl {
-    HijelHID_BLEKeyboard bleKeyboard;
-
-    KeyboardImpl(const char* name, const char* manufacturer)
-        : bleKeyboard(name, manufacturer, 100) {}
-
-    void begin() override {
-        bleKeyboard.setTapDelay(40);   // 增加按键保持时间，提高 Android 兼容性
-        bleKeyboard.setKeyGap(40);     // 增加按键间隔
-        bleKeyboard.setLogLevel(HIDLogLevel::Normal);
-        bleKeyboard.begin();
-    }
-
-    void end() override {
-        bleKeyboard.end();
-    }
-
-    bool isConnected() const override { return bleKeyboard.isConnected(); }
-    bool isPaired() const override { return bleKeyboard.isPaired(); }
-    void print(const char* text) override { bleKeyboard.print(text); }
-    void println(const char* text) override { bleKeyboard.println(text); }
-    void tapKey(uint8_t key) override { bleKeyboard.tap(key); }
-    void tapKeyWithModifier(uint8_t key, uint8_t modifiers) override { bleKeyboard.tap(key, modifiers); }
-    void tapMediaKey(uint16_t key) override { bleKeyboard.tap(key); }
-    void releaseAll() override { bleKeyboard.releaseAll(); }
-};
-
-// ============================================
-// 工厂/销毁函数
-// ============================================
 IKeyboardImpl* BLEHIDDevice::createKeyboardImpl(const char* name, const char* manufacturer) {
-    return new KeyboardImpl(name, manufacturer);
+    (void)name; (void)manufacturer;
+    return nullptr;  // legacy keyboard mode requires HijelHID; use COMBINED instead
 }
 
-void BLEHIDDevice::destroyKeyboardImpl(IKeyboardImpl* p) {
-    delete p;
-}
+void BLEHIDDevice::destroyKeyboardImpl(IKeyboardImpl* p) { delete p; }
 
-// ============================================
-// 按键码映射 - 普通键
-// ============================================
+// Standard HID keyboard page 0x07 scancodes
 uint8_t BLEHIDDevice::mapKeyCodeToHID(KeyCode code) {
     switch (code) {
-        case KeyCode::HOME:      return KEY_NONE;  // HOME 通过媒体键 AC Home 发送
-        case KeyCode::BACK:      return KEY_NONE;  // BACK 通过媒体键 AC Back 发送
-        case KeyCode::ENTER:     return KEY_RETURN;
-        case KeyCode::ESCAPE:    return KEY_ESCAPE;
-        case KeyCode::BACKSPACE: return KEY_BACKSPACE;
-        case KeyCode::DELETE_KEY:return KEY_DELETE;
-        case KeyCode::TAB:       return KEY_TAB;
-        case KeyCode::SPACE:     return KEY_SPACE;
-        case KeyCode::UP:        return KEY_UP;
-        case KeyCode::DOWN:      return KEY_DOWN;
-        case KeyCode::LEFT:      return KEY_LEFT;
-        case KeyCode::RIGHT:     return KEY_RIGHT;
-        case KeyCode::PAGE_UP:   return KEY_PAGE_UP;
-        case KeyCode::PAGE_DOWN: return KEY_PAGE_DOWN;
-        case KeyCode::F1:        return KEY_F1;
-        case KeyCode::F2:        return KEY_F2;
-        case KeyCode::F3:        return KEY_F3;
-        case KeyCode::F4:        return KEY_F4;
-        case KeyCode::F5:        return KEY_F5;
-        case KeyCode::F6:        return KEY_F6;
-        case KeyCode::F7:        return KEY_F7;
-        case KeyCode::F8:        return KEY_F8;
-        case KeyCode::F9:        return KEY_F9;
-        case KeyCode::F10:       return KEY_F10;
-        case KeyCode::F11:       return KEY_F11;
-        case KeyCode::F12:       return KEY_F12;
-        default:                 return KEY_NONE;
+        case KeyCode::ENTER:      return 0x28;
+        case KeyCode::ESCAPE:     return 0x29;
+        case KeyCode::BACKSPACE:  return 0x2A;
+        case KeyCode::DELETE_KEY: return 0x4C;
+        case KeyCode::TAB:        return 0x2B;
+        case KeyCode::SPACE:      return 0x2C;
+        case KeyCode::UP:         return 0x52;
+        case KeyCode::DOWN:       return 0x51;
+        case KeyCode::LEFT:       return 0x50;
+        case KeyCode::RIGHT:      return 0x4F;
+        case KeyCode::PAGE_UP:    return 0x4B;
+        case KeyCode::PAGE_DOWN:  return 0x4E;
+        case KeyCode::F1:         return 0x3A;
+        case KeyCode::F2:         return 0x3B;
+        case KeyCode::F3:         return 0x3C;
+        case KeyCode::F4:         return 0x3D;
+        case KeyCode::F5:         return 0x3E;
+        case KeyCode::F6:         return 0x3F;
+        case KeyCode::F7:         return 0x40;
+        case KeyCode::F8:         return 0x41;
+        case KeyCode::F9:         return 0x42;
+        case KeyCode::F10:        return 0x43;
+        case KeyCode::F11:        return 0x44;
+        case KeyCode::F12:        return 0x45;
+        default:                  return 0;
     }
 }
 
-// ============================================
-// 按键码映射 - 媒体键/浏览器键
-// ============================================
+// Consumer page 0x0C usages
 uint16_t BLEHIDDevice::mapKeyCodeToMediaKey(KeyCode code) {
     switch (code) {
-        case KeyCode::VOLUME_UP:    return MEDIA_VOLUME_UP;
-        case KeyCode::VOLUME_DOWN:  return MEDIA_VOLUME_DOWN;
-        case KeyCode::MUTE:         return MEDIA_MUTE;
-        case KeyCode::PLAY_PAUSE:   return MEDIA_PLAY_PAUSE;
-        case KeyCode::NEXT_TRACK:   return MEDIA_NEXT_TRACK;
-        case KeyCode::PREV_TRACK:   return MEDIA_PREV_TRACK;
-        case KeyCode::HOME:         return MEDIA_BROWSER_HOME;   // AC Home → Android 回桌面
-        case KeyCode::BACK:         return MEDIA_BROWSER_BACK;   // AC Back → Android 返回
-        case KeyCode::BROWSER_BACK: return MEDIA_BROWSER_BACK;
-        case KeyCode::BROWSER_HOME: return MEDIA_BROWSER_HOME;
-        case KeyCode::DPAD_CENTER:  return 0x0214;  // Consumer AC Select
+        case KeyCode::VOLUME_UP:    return 0x00E9;
+        case KeyCode::VOLUME_DOWN:  return 0x00EA;
+        case KeyCode::MUTE:         return 0x00E2;
+        case KeyCode::PLAY_PAUSE:   return 0x00CD;
+        case KeyCode::NEXT_TRACK:   return 0x00B5;
+        case KeyCode::PREV_TRACK:   return 0x00B6;
+        case KeyCode::HOME:         return 0x0223;  // AC Home
+        case KeyCode::BACK:         return 0x0224;  // AC Back
+        case KeyCode::BROWSER_BACK: return 0x0224;
+        case KeyCode::BROWSER_HOME: return 0x0223;
+        case KeyCode::DPAD_CENTER:  return 0x0214;  // AC Select
         default:                    return 0;
     }
 }

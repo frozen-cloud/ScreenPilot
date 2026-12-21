@@ -24,28 +24,26 @@
 // ============================================================
 
 // ============================================================
-// OV2640 摄像头模块 (DVP 接口) - 18针版本
-// 接线说明:
-//   - PWDN接GND，摄像头一直工作
-//   - RESET不连接
-//   - XCLK需要ESP32提供外部时钟 (10-20MHz)
-// 注意: 摄像头功能当前在固件中已禁用，引脚定义保留供开发者参考
+// OV5640 摄像头模块 (板载 DVP 接口) - ESP32-S3-CAM N16R8
+// 板级固定接线，与 esp32-camera 的 CAMERA_MODEL_ESP32S3_WROOM 一致
+//   - PWDN / RESET 板内未引出，均为 -1
+//   - XCLK 由 ESP32 输出 20MHz
 // ============================================================
-#define CAM_PWDN    -1      // 掉电控制（接GND，一直工作）
-#define CAM_RESET   -1      // 复位（-1=不连接）
-#define CAM_XCLK    10      // 系统时钟输出 (ESP32→Camera)
-#define CAM_SIOD    40      // SCCB SDA (摄像头专用 I2C)
-#define CAM_SIOC    39      // SCCB SCL (摄像头专用 I2C)
-#define CAM_Y9      48      // D7
-#define CAM_Y8      11      // D6
-#define CAM_Y7      12      // D5
-#define CAM_Y6      14      // D4
-#define CAM_Y5      16      // D3
-#define CAM_Y4      18      // D2
-#define CAM_Y3      17      // D1
-#define CAM_Y2      15      // D0
-#define CAM_VSYNC   38      // 垂直同步
-#define CAM_HREF    47      // 水平参考
+#define CAM_PWDN    -1      // 掉电控制（板内接GND）
+#define CAM_RESET   -1      // 复位（板内未使用）
+#define CAM_XCLK    15      // 系统时钟输出 (ESP32→Camera)
+#define CAM_SIOD    4       // SCCB SDA
+#define CAM_SIOC    5       // SCCB SCL
+#define CAM_Y9      16      // D7
+#define CAM_Y8      17      // D6
+#define CAM_Y7      18      // D5
+#define CAM_Y6      12      // D4
+#define CAM_Y5      10      // D3
+#define CAM_Y4      8       // D2
+#define CAM_Y3      9       // D1
+#define CAM_Y2      11      // D0
+#define CAM_VSYNC   6       // 垂直同步
+#define CAM_HREF    7       // 水平参考
 #define CAM_PCLK    13      // 像素时钟
 
 // ============================================================

@@ -11,6 +11,7 @@
 
 #include <Arduino.h>
 #include "config_manager.h"
+#include "ble_hid_combined.h"
 
 // HIDMode 已在 config_manager.h 中定义
 
@@ -187,6 +188,7 @@ private:
     struct MouseImpl;
     IKeyboardImpl* _keyboard = nullptr;
     IMouseImpl* _mouse = nullptr;
+    CombinedHID* _combined = nullptr;
 
     // Pimpl 工厂/销毁（定义在独立编译单元中，避免枚举冲突）
     static IKeyboardImpl* createKeyboardImpl(const char* name, const char* manufacturer);

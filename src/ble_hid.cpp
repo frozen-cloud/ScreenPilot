@@ -49,7 +49,14 @@ bool BLEHIDDevice::begin(const char* deviceName, HIDMode mode) {
     Serial.printf("[BLE] 初始化: %s, 模式: %s\n",
                   _deviceName.c_str(), getModeName());
 
-    if (_mode == HIDMode::KEYBOARD) {
+    if (_mode == HIDMode::COMBINED) {
+        _combined = new CombinedHID();
+        _combined->begin(_deviceName.c_str(), _screenWidth, _screenHeight,
+                         _pixelsPerHidUnit, _moveDelayMs);
+        _initialized = true;
+        Serial.println("[BLE] 键鼠合一模式启动完成，等待配对...");
+        return true;
+    } else if (_mode == HIDMode::KEYBOARD) {
         return initKeyboardMode(_deviceName.c_str());
     } else {
         return initMouseMode(_deviceName.c_str());
@@ -57,6 +64,11 @@ bool BLEHIDDevice::begin(const char* deviceName, HIDMode mode) {
 }
 
 void BLEHIDDevice::end() {
+    if (_combined) {
+        _combined->end();
+        delete _combined;
+        _combined = nullptr;
+    }
     if (_keyboard) {
         _keyboard->end();
         destroyKeyboardImpl(_keyboard);
@@ -102,6 +114,7 @@ bool BLEHIDDevice::initMouseMode(const char* name) {
 // 连接状态
 // ============================================
 bool BLEHIDDevice::isConnected() {
+    if (_combined) return _combined->isConnected();
     if (_mode == HIDMode::KEYBOARD && _keyboard) {
         return _keyboard->isConnected();
     } else if (_mode == HIDMode::MOUSE && _mouse) {
@@ -111,6 +124,7 @@ bool BLEHIDDevice::isConnected() {
 }
 
 bool BLEHIDDevice::isPaired() {
+    if (_combined) return _combined->isPaired();
     if (_mode == HIDMode::KEYBOARD && _keyboard) {
         return _keyboard->isPaired();
     } else if (_mode == HIDMode::MOUSE && _mouse) {
@@ -123,6 +137,7 @@ const char* BLEHIDDevice::getModeName() const {
     switch (_mode) {
         case HIDMode::KEYBOARD: return "键盘模式";
         case HIDMode::MOUSE:    return "鼠标模式";
+        case HIDMode::COMBINED: return "键鼠合一模式";
         default:                return "未知";
     }
 }
@@ -140,6 +155,7 @@ void BLEHIDDevice::handleAdvertisingRestart() {
 void BLEHIDDevice::setScreenSize(uint16_t width, uint16_t height) {
     _screenWidth = width;
     _screenHeight = height;
+    if (_combined) _combined->setScreenSize(width, height);
     if (_mouse) {
         _mouse->setScreenSize(width, height);
     }
@@ -147,6 +163,7 @@ void BLEHIDDevice::setScreenSize(uint16_t width, uint16_t height) {
 
 void BLEHIDDevice::setHIDSensitivity(float pixelsPerHidUnit) {
     _pixelsPerHidUnit = pixelsPerHidUnit;
+    if (_combined) _combined->setHIDSensitivity(pixelsPerHidUnit);
     if (_mouse) {
         _mouse->setHIDSensitivity(pixelsPerHidUnit);
     }
@@ -154,6 +171,7 @@ void BLEHIDDevice::setHIDSensitivity(float pixelsPerHidUnit) {
 
 void BLEHIDDevice::setMoveDelay(uint16_t delayMs) {
     _moveDelayMs = delayMs;
+    if (_combined) _combined->setMoveDelay(delayMs);
     if (_mouse) {
         _mouse->setMoveDelay(delayMs);
     }
@@ -163,6 +181,7 @@ void BLEHIDDevice::setMoveDelay(uint16_t delayMs) {
 // 键盘操作
 // ============================================
 bool BLEHIDDevice::typeString(const char* text) {
+    if (_combined) { _combined->typeString(text); return true; }
     if (_mode != HIDMode::KEYBOARD || !_keyboard) {
         Serial.println("[BLE] typeString 仅支持键盘模式");
         return false;
@@ -176,6 +195,7 @@ bool BLEHIDDevice::typeString(const char* text) {
 }
 
 bool BLEHIDDevice::typeLine(const char* text) {
+    if (_combined) { _combined->typeString(text); _combined->tapKey(0x28); return true; }
     if (_mode != HIDMode::KEYBOARD || !_keyboard) {
         Serial.println("[BLE] typeLine 仅支持键盘模式");
         return false;
@@ -189,6 +209,15 @@ bool BLEHIDDevice::typeLine(const char* text) {
 }
 
 bool BLEHIDDevice::keyPress(uint16_t keyCode) {
+    if (_combined) {
+        if (keyCode & 0x0100) { _combined->tapKey(keyCode & 0xFF); return true; }
+        uint16_t media = mapKeyCodeToMediaKey((KeyCode)keyCode);
+        if (media) { _combined->tapMedia(media); return true; }
+        uint8_t hid = mapKeyCodeToHID((KeyCode)keyCode);
+        if (hid) { _combined->tapKey(hid); return true; }
+        Serial.printf("[BLE] 未知按键码: 0x%04X\n", keyCode);
+        return false;
+    }
     if (_mode != HIDMode::KEYBOARD || !_keyboard) {
         Serial.println("[BLE] keyPress 仅支持键盘模式");
         return false;
@@ -224,6 +253,14 @@ bool BLEHIDDevice::keyPress(uint16_t keyCode) {
 }
 
 bool BLEHIDDevice::keyCombo(uint16_t keyCode, uint8_t modifiers) {
+    if (_combined) {
+        uint8_t hid = (keyCode & 0x0100)
+            ? (uint8_t)(keyCode & 0xFF)
+            : mapKeyCodeToHID((KeyCode)keyCode);
+        if (!hid) return false;
+        _combined->tapKey(hid, modifiers);
+        return true;
+    }
     if (_mode != HIDMode::KEYBOARD || !_keyboard) {
         Serial.println("[BLE] keyCombo 仅支持键盘模式");
         return false;
@@ -258,6 +295,7 @@ bool BLEHIDDevice::keyCombo(uint16_t keyCode, uint8_t modifiers) {
 }
 
 void BLEHIDDevice::keyRelease() {
+    if (_combined) _combined->releaseAll();
     if (_keyboard) {
         _keyboard->releaseAll();
     }
@@ -267,6 +305,12 @@ void BLEHIDDevice::keyRelease() {
 // 鼠标操作
 // ============================================
 bool BLEHIDDevice::tapAbsolute(uint16_t screenX, uint16_t screenY, uint16_t duration_ms) {
+    if (_combined) {
+        if (!_combined->isPaired()) return false;
+        _combined->moveToScreen(screenX, screenY);
+        _combined->clickLeft(duration_ms);
+        return true;
+    }
     if (_mode != HIDMode::MOUSE || !_mouse) {
         Serial.println("[BLE] tapAbsolute 仅支持鼠标模式");
         return false;
@@ -287,6 +331,18 @@ bool BLEHIDDevice::tapAbsolute(uint16_t screenX, uint16_t screenY, uint16_t dura
 bool BLEHIDDevice::swipeAbsolute(uint16_t fromX, uint16_t fromY,
                                   uint16_t toX, uint16_t toY,
                                   uint16_t duration_ms) {
+    if (_combined) {
+        if (!_combined->isPaired()) return false;
+        _combined->moveToScreen(fromX, fromY);
+        _combined->pressLeft();
+        vTaskDelay(pdMS_TO_TICKS(50));
+        int16_t dx = (int16_t)((toX - fromX) / _pixelsPerHidUnit);
+        int16_t dy = (int16_t)((toY - fromY) / _pixelsPerHidUnit);
+        _combined->moveToHID(dx, dy, duration_ms);
+        vTaskDelay(pdMS_TO_TICKS(duration_ms + 80));
+        _combined->releaseLeft();
+        return true;
+    }
     if (_mode != HIDMode::MOUSE || !_mouse) {
         Serial.println("[BLE] swipeAbsolute 仅支持鼠标模式");
         return false;
@@ -385,6 +441,21 @@ bool BLEHIDDevice::switchMode(HIDMode newMode) {
 // ============================================
 bool BLEHIDDevice::calibrateMove(int hidUnitsX, int hidUnitsY,
                                   int delayMs, bool stepByStep) {
+    if (_combined) {
+        if (!_combined->isPaired()) return false;
+        if (stepByStep) {
+            int steps = max(abs(hidUnitsX), abs(hidUnitsY));
+            for (int i = 0; i < steps; ++i) {
+                int8_t dx = abs(hidUnitsX) > i ? (hidUnitsX > 0 ? 1 : -1) : 0;
+                int8_t dy = abs(hidUnitsY) > i ? (hidUnitsY > 0 ? 1 : -1) : 0;
+                _combined->moveHID(dx, dy);
+                delay(delayMs);
+            }
+        } else {
+            _combined->moveToHID(hidUnitsX, hidUnitsY, delayMs);
+        }
+        return true;
+    }
     if (_mode != HIDMode::MOUSE || !_mouse) {
         Serial.println("[BLE] calibrateMove 仅支持鼠标模式");
         return false;

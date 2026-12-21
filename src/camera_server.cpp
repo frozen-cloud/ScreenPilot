@@ -107,7 +107,7 @@ void CameraServer::end() {
 }
 
 bool CameraServer::initCamera() {
-    Serial.println("[Camera] 初始化 OV2640...");
+    Serial.println("[Camera] 初始化 OV5640 (ESP32-S3-CAM N16R8)...");
 
     // 摄像头配置
     memset(&_cameraConfig, 0, sizeof(_cameraConfig));
@@ -136,14 +136,12 @@ bool CameraServer::initCamera() {
     _cameraConfig.pixel_format = PIXFORMAT_JPEG;
     _cameraConfig.frame_size = resolutionToFrameSize(_config.resolution);
     _cameraConfig.jpeg_quality = _config.jpegQuality;
-    _cameraConfig.fb_count = 1;
+    _cameraConfig.fb_count = 2;
     _cameraConfig.fb_location = CAMERA_FB_IN_PSRAM;
     _cameraConfig.grab_mode = CAMERA_GRAB_LATEST;
 
-    // XCLK 频率
-    // 注意：摄像头模块使用内部晶振，XCLK引脚未连接
-    // 设置较低频率避免LEDC配置问题，实际不会使用
-    _cameraConfig.xclk_freq_hz = 10000000;  // 10MHz
+    // OV5640 板载摄像头由 ESP32 提供 20MHz XCLK
+    _cameraConfig.xclk_freq_hz = 20000000;
 
     // 初始化
     Serial.println("[Camera] 调用 esp_camera_init...");
@@ -232,6 +230,25 @@ void CameraServer::loop() {
             }
         }
     }
+}
+
+int CameraServer::setSensorParam(const char* name, int value) {
+    sensor_t* s = esp_camera_sensor_get();
+    if (!s || !name) return -1;
+
+    if (strcmp(name, "aec") == 0)            return s->set_exposure_ctrl(s, value);
+    if (strcmp(name, "aec_value") == 0)      return s->set_aec_value(s, value);
+    if (strcmp(name, "agc") == 0)            return s->set_gain_ctrl(s, value);
+    if (strcmp(name, "agc_gain") == 0)       return s->set_agc_gain(s, value);
+    if (strcmp(name, "brightness") == 0)     return s->set_brightness(s, value);
+    if (strcmp(name, "contrast") == 0)       return s->set_contrast(s, value);
+    if (strcmp(name, "saturation") == 0)     return s->set_saturation(s, value);
+    if (strcmp(name, "awb") == 0)            return s->set_whitebal(s, value);
+    if (strcmp(name, "awb_gain") == 0)       return s->set_awb_gain(s, value);
+    if (strcmp(name, "wb_mode") == 0)        return s->set_wb_mode(s, value);
+    if (strcmp(name, "hmirror") == 0)        return s->set_hmirror(s, value);
+    if (strcmp(name, "vflip") == 0)          return s->set_vflip(s, value);
+    return -2;  // unknown parameter
 }
 
 bool CameraServer::captureFrame() {

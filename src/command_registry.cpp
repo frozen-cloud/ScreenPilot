@@ -7,12 +7,10 @@ CommandRegistry& CommandRegistry::instance() {
 }
 
 void CommandRegistry::registerCommand(ICommand* cmd) {
-    if (_count >= MAX_COMMANDS) {
-        Serial.printf("CMD: 命令注册表已满，无法注册: %s\n", cmd->name());
-        return;
-    }
+    // NOTE: no Serial output here - commands self-register during static
+    // initialization, before Serial.begin() has run.
+    if (_count >= MAX_COMMANDS) return;
     _commands[_count++] = cmd;
-    Serial.printf("CMD: 注册命令: %s\n", cmd->name());
 }
 
 ICommand* CommandRegistry::find(const char* name) {

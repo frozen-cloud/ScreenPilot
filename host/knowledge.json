@@ -1,0 +1,39 @@
+{
+  "entries": [
+    {
+      "id": "greeting",
+      "keywords": ["在吗", "在么", "你好", "hi", "hello", "哈喽"],
+      "reply_display": "在的，请说",
+      "reply_pinyin": "zaide qingshuo",
+      "reply_ascii": "Yes, go ahead"
+    },
+    {
+      "id": "busy",
+      "keywords": ["忙吗", "方便吗", "有空吗", "现在忙"],
+      "reply_display": "稍等，马上回你",
+      "reply_pinyin": "shaodeng mashang hui ni",
+      "reply_ascii": "Give me a moment"
+    },
+    {
+      "id": "thanks",
+      "keywords": ["谢谢", "感谢", "thanks", "thx"],
+      "reply_display": "不客气",
+      "reply_pinyin": "bu keqi",
+      "reply_ascii": "You're welcome"
+    },
+    {
+      "id": "ok",
+      "keywords": ["好的", "收到", "ok", "OK", "可以"],
+      "reply_display": "好的",
+      "reply_pinyin": "haode",
+      "reply_ascii": "OK"
+    },
+    {
+      "id": "meeting",
+      "keywords": ["会议", "开会", "几点", "什么时候", "时间"],
+      "reply_display": "我确认一下再回复你",
+      "reply_pinyin": "wo queren yixia zai huifu ni",
+      "reply_ascii": "Let me check and get back to you"
+    }
+  ]
+}
