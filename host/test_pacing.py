@@ -82,10 +82,18 @@ def static_checks() -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
 def simulate(text: str, clear: int, screen: tuple[int, int],
              wx: list[tuple[int, int]], hid: list[tuple[int, int]],
              trials: int = 5000) -> dict:
-    """按固件真实逻辑复算耗时。间隔取自源码解析结果。"""
-    from send_text import plan_chunks
+    """按固件真实逻辑复算耗时。间隔取自源码解析结果。
 
-    chunks = plan_chunks(text)
+    text 含 '|' 时按“大模型分词模式”（fast_words=true，词间 120-260ms）模拟；
+    否则按旧的整段输入模式模拟。
+    """
+    from send_text import parse_word_spec, plan_chunks
+
+    words_mode = "|" in text
+    if words_mode:
+        chunks = [py for _, py in parse_word_spec(text)]
+    else:
+        chunks = plan_chunks(text)
     w, h = screen
     sens = 1.0
     home_steps = int(max(w, h) / (127.0 * sens)) + 5
@@ -110,6 +118,8 @@ def simulate(text: str, clear: int, screen: tuple[int, int],
     gap = pick(300, 500)
     confirm_wait = pick(200, 350)
     pick(320, 420)   # tap 模式收键盘等待：仅校验存在且在限制内
+    word_gap = pick(80, 160)      # fast_words 词间打字节奏
+    fast_confirm = pick(140, 240) # fast_words 打字完到按空格的等待
 
     key_cost = statistics.mean(key_hold) + statistics.mean(key_gap)
     totals, parts = [], {"focus": [], "clear": [], "type": [], "send": []}
@@ -121,7 +131,8 @@ def simulate(text: str, clear: int, screen: tuple[int, int],
         typ = 0.0
         for c in chunks:
             typ += len(c) * key_cost
-            typ += u(rng, *confirm_wait) + key_cost + u(rng, *gap)
+            typ += u(rng, *(fast_confirm if words_mode else confirm_wait)) + key_cost
+            typ += u(rng, *word_gap) if words_mode else u(rng, *gap)
         snd = u(rng, *gap) + key_cost     # 打完字 -> 回车；发送后 0ms
         parts["focus"].append(focus)
         parts["clear"].append(clr)

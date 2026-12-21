@@ -11,6 +11,10 @@
 //   seg_wait: ms        输入完一段到按确认键之间的等待（默认 160）
 //   send: "enter"|"tap"|"none"       发送方式（默认 enter）
 //   send_point: [x,y]   send=tap 时先按 BACK 收键盘再点发送按钮
+//   fast_words: true    逐词输入模式：每个 segment 是一个词组的拼音，
+//                       打完等 140..240ms 按空格，词间只等 80..160ms（连续打字节奏）
+//   说明：Android 百度输入法的单引号不是分词符（会变成字面标点 ‘），
+//         分词靠“一词一输入 + 空格选首选”，由大模型直接输出分词后的拼音。
 #include "command_registry.h"
 #include "command_context.h"
 #include "ble_hid.h"
@@ -99,15 +103,23 @@ public:
         if (strcmp(confirmStr, "space") == 0)      confirmKey = (uint16_t)KeyCode::SPACE;
         else if (strcmp(confirmStr, "enter") == 0) confirmKey = (uint16_t)KeyCode::ENTER;
         int segWait = p["seg_wait"] | 0;
+        bool fastWords = p["fast_words"] | false;
 
         auto typeSeg = [&](const char* s) -> bool {
             Serial.printf("CMD: segment: %s\n", s);
             if (!ctx.hid.typeString(s)) return false;
             if (confirmKey != 0) {
-                // 输入完到按确认键（选字）：200..350ms 随机；选字后到下一段用拟人间隔
-                delay(segWait > 0 ? segWait : wxRandRange(200, 350));
+                // 输入完到按确认键（选字）：普通模式 200..350ms；逐词模式 140..240ms
+                if (segWait > 0) delay(segWait);
+                else if (fastWords) delay(wxRandRange(140, 240));
+                else                delay(wxRandRange(200, 350));
                 ctx.hid.keyPress(confirmKey);
-                wxActionGap();
+                if (fastWords) {
+                    // 逐词连续输入：词间只留打字节奏 80..160ms，不插入长动作间隔
+                    delay(wxRandRange(80, 160));
+                } else {
+                    wxActionGap();
+                }
             }
             return true;
         };

@@ -127,3 +127,9 @@ cd host && .venv/Scripts/python.exe preview.py --set aec=0 aec_value=700 wb_mode
 | 2 | Set up toolchain and flash firmware to COM9 | ✅ completed |
 | 3 | Build host-side WeChat reply controller | ✅ completed |
 | 4 | Test end-to-end and document usage | 🔄 in_progress — 固件/上位机均已验证，剩余：物理调焦 → OCR 验证 → 坐标校准 → 真实微信回复 |
+
+---
+
+## 最新：微信发送 SKILL（2026-12-21 23:52）
+
+发送统一用 `host/send_text.py "词|拼音 ..."`（大模型直接分词给拼音，不调 pypinyin/jieba），固件一条 `SEND_MESSAGE`（`fast_words=true` 逐词空格选首选）完成聚焦/清空/输入/回车。单引号不是安卓百度输入法的分词符，不要用。完整规则、踩坑与实测见 [docs/INPUT_AND_SEND.md](docs/INPUT_AND_SEND.md)。

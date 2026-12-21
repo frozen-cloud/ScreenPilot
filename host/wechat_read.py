@@ -87,7 +87,14 @@ def parse_chat(img_path: Path, engine: RapidOCR,
     if overlay:
         items = [it for it in items if not (it["x0"] > 560 and it["y1"] < 450)]
 
-    # 1) 过滤标题栏与输入栏
+    # 1) 如果输入法键盘已弹出（底部出现 123/符/发送 等按键），聊天区被压缩，
+    #    键盘按键的 OCR 不能被当成消息气泡，动态把下边界收窄到键盘顶部。
+    kb_open = any(it["y0"] > 2050 and it["text"].strip() in
+                  {"发送", "123", "符", "中/英", "重输"} for it in items)
+    if kb_open:
+        input_y = min(input_y, 1630)
+
+    # 2) 过滤标题栏与输入栏
     items = [it for it in items if it["y1"] > header_h and it["y0"] < input_y]
 
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
