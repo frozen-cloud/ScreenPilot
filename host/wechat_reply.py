@@ -62,8 +62,12 @@ class Device:
             remaining = deadline - time.time()
             if remaining <= 0:
                 return None
-            self.ser.timeout = min(remaining, 0.5)
-            chunk = self.ser.read(8192)
+            # Short timeout + in_waiting so an ACK that arrives in 10ms is
+            # returned immediately (previously each read blocked the full 0.5s,
+            # adding ~0.5s to every single command round-trip).
+            self.ser.timeout = min(remaining, 0.02)
+            waiting = self.ser.in_waiting
+            chunk = self.ser.read(min(waiting, 8192) if waiting > 0 else 1)
             if chunk:
                 self._buf += chunk
                 if len(self._buf) > 2_000_000:

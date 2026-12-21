@@ -4,6 +4,17 @@
 
 #include <NimBLEDevice.h>
 #include <NimBLEHIDDevice.h>
+#include <esp_random.h>   // esp_random() for human-like randomized timing
+
+// Human-like timing helpers (all random, no fixed rhythm).
+// - mouse move packets: 35..60ms (must stay above the BLE connection interval,
+//   otherwise NimBLE overwrites unsent reports and the cursor drifts/short-moves)
+// - key press / hold:   15..30ms, key-to-key gap: 25..60ms
+// - click hold:         45..90ms
+static inline uint32_t randRange(uint32_t lo, uint32_t hi) {
+    if (hi <= lo) return lo;
+    return lo + (esp_random() % (hi - lo + 1));
+}
 
 // ---------------------------------------------------------------------------
 // HID report descriptor: Keyboard + Mouse + Consumer Control
@@ -225,11 +236,11 @@ void CombinedHID::sendKeyboard(uint8_t modifier, uint8_t key) {
     uint8_t report[8] = {modifier, 0, key, 0, 0, 0, 0, 0};
     _impl->kbIn->setValue(report, 8);
     _impl->kbIn->notify();
-    delay(25);
+    delay(randRange(15, 30));       // key held 15..30ms
     memset(report, 0, 8);
     _impl->kbIn->setValue(report, 8);
     _impl->kbIn->notify();
-    delay(25);
+    delay(randRange(25, 60));       // gap before next key 25..60ms
 }
 
 void CombinedHID::sendKeyChar(char c) {
@@ -299,7 +310,9 @@ void CombinedHID::moveToHID(int16_t dx, int16_t dy, uint16_t durationMs) {
         if (cy > 127) cy = 127;
         if (cy < -127) cy = -127;
         sendMouse(_leftDown ? 0x01 : 0x00, (int8_t)cx, (int8_t)cy, 0);
-        delay(durationMs ? max(1, (int)(durationMs / chunks)) : _moveDelay);
+        // Random 35..60ms per report: above the BLE connection interval so
+        // every step is actually transmitted (faster gaps caused dropped steps).
+        delay(durationMs ? max(1, (int)(durationMs / chunks)) : randRange(35, 60));
     }
 }
 
@@ -308,7 +321,18 @@ void CombinedHID::moveToScreen(uint16_t screenX, uint16_t screenY) {
     if (screenY > _screenH) screenY = _screenH;
 
     // Home: drive cursor to top-left with repeated large negative moves.
-    for (int i = 0; i < 40; ++i) moveHID(-127, -127);
+    // Each report carries 127 units, so we need
+    // ceil(max(screenW, screenH) / (127 * pixelsPerUnit)) steps (+2 margin)
+    // to saturate the corner from anywhere on screen (22 steps @ 1px/unit).
+    // Packets are 35..60ms apart (above BLE connection interval; 12..35ms
+    // caused coalesced/dropped reports and TAP drift).
+    int homeSteps = (int)(max(_screenW, _screenH) / (127.0f * _pixelsPerUnit)) + 5;
+    if (homeSteps < 8) homeSteps = 8;
+    for (int i = 0; i < homeSteps; ++i) {
+        sendMouse(_leftDown ? 0x01 : 0x00, -127, -127, 0);
+        delay(randRange(35, 60));
+    }
+    delay(randRange(40, 90));   // brief settle after reaching the corner
 
     int16_t tx = (int16_t)(screenX / _pixelsPerUnit);
     int16_t ty = (int16_t)(screenY / _pixelsPerUnit);
@@ -327,7 +351,8 @@ void CombinedHID::releaseLeft() {
 
 void CombinedHID::clickLeft(uint16_t durationMs) {
     pressLeft();
-    delay(durationMs);
+    // durationMs == 0 -> human-like random click hold 45..90ms
+    delay(durationMs ? durationMs : randRange(45, 90));
     releaseLeft();
 }
 

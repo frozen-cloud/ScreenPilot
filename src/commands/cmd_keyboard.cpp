@@ -142,7 +142,7 @@ public:
         // 可选确认键
         if (paramsObj.containsKey("confirm")) {
             const char* confirm = paramsObj["confirm"];
-            delay(500);
+            delay(150);
             if (strcmp(confirm, "space") == 0) {
                 ctx.hid.keyPress((uint16_t)KeyCode::SPACE);
                 Serial.println("CMD: 按空格确认");
