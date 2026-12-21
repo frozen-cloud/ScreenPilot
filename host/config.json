@@ -4,21 +4,24 @@
   "rotate": 180,
   "knowledge_file": "knowledge.json",
   "match_threshold": 0.62,
-
   "ime": "pinyin",
-
   "_screen_help": "手机屏幕实际分辨率（截图实测 1080x2412）",
-  "screen_size": [1080, 2412],
-
-  "_input_point_help": "微信输入框在手机屏幕上的像素坐标（键盘收起/弹出均可点中输入框）",
-  "input_point": [455, 2180],
-
+  "screen_size": [
+    1080,
+    2412
+  ],
+  "_input_point_help": "微信输入框中心：取底部工具栏一行的高度（空输入框单行时中心 y≈2267；多行时框体向上扩展，中心仍在 2267 附近；x 150-800 都可）",
+  "input_point": [
+    450,
+    2267
+  ],
   "_send_point_help": "键盘收起后右下角绿色发送按钮中心坐标（1080x2412 实测）",
-  "send_point": [985, 2267],
-
+  "send_point": [
+    985,
+    2267
+  ],
   "_send_mode_help": "enter=直接按回车发送（需手机开启 微信→我→设置→聊天→回车键发送消息，已实测可用）；tap=先按 BACK 收键盘再点发送按钮",
   "send_mode": "enter",
-
   "_poll_help": "每轮截图+OCR的间隔秒数",
   "poll_interval_sec": 3
 }

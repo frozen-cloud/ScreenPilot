@@ -100,21 +100,26 @@ def send_message(dev: Device, text: str, cfg: dict, *,
         print("[dry-run] send_mode =", mode)
         return True
 
-    # 1) 聚焦输入框
-    ix, iy = cfg.get("input_point", [455, 2180])
+    # 1) 聚焦输入框（任何情况下都先点输入框，不能省）
+    ix, iy = cfg.get("input_point", [450, 2267])
+    print(f"[1/4] focus input: TAP ({ix},{iy})")
     if not dev.command("TAP", {"x": ix, "y": iy}):
         print("tap input_point failed")
         return False
-    time.sleep(0.8)
+    time.sleep(1.2)  # 等输入法键盘弹出/输入框获得光标
 
     # 2) 清空残留（默认跳过：每次成功发送后微信会清空输入框；一条退格约 0.5s，非必要不按）
     if clear and int(clear) > 0:
+        print(f"[2/4] clear: BACKSPACE x{int(clear)}")
         for _ in range(int(clear)):
             dev.command("KEY_PRESS", {"key": "BACKSPACE"})
             time.sleep(0.02)
         time.sleep(0.2)
+    else:
+        print("[2/4] clear: skip")
 
     # 3) 逐段输入 + 空格选字
+    print(f"[3/4] type: {len(chunks)} chunk(s) via INPUT+space")
     for c in chunks:
         if not dev.command("INPUT", {"text": c, "confirm": "space"}):
             print("INPUT failed:", c)
@@ -124,6 +129,7 @@ def send_message(dev: Device, text: str, cfg: dict, *,
 
     # 4) 发送
     if ok:
+        print(f"[4/4] send: mode={mode}")
         if mode == "enter":
             ok = dev.command("KEY_PRESS", {"key": "ENTER"})
         else:
