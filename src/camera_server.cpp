@@ -201,6 +201,9 @@ framesize_t CameraServer::resolutionToFrameSize(uint8_t resolution) const {
         case 2: return FRAMESIZE_SVGA;   // 800x600
         case 3: return FRAMESIZE_XGA;    // 1024x768
         case 4: return FRAMESIZE_SXGA;   // 1280x960
+        case 5: return FRAMESIZE_UXGA;   // 1600x1200 (2MP)
+        case 6: return FRAMESIZE_QXGA;   // 2048x1536 (3MP)
+        case 7: return FRAMESIZE_QSXGA;  // 2560x1920 (5MP)
         default: return FRAMESIZE_SVGA;
     }
 }
@@ -248,6 +251,8 @@ int CameraServer::setSensorParam(const char* name, int value) {
     if (strcmp(name, "wb_mode") == 0)        return s->set_wb_mode(s, value);
     if (strcmp(name, "hmirror") == 0)        return s->set_hmirror(s, value);
     if (strcmp(name, "vflip") == 0)          return s->set_vflip(s, value);
+    if (strcmp(name, "quality") == 0)        return s->set_quality(s, value);
+    if (strcmp(name, "sharpness") == 0)      return s->set_sharpness(s, value);
     return -2;  // unknown parameter
 }
 
@@ -336,6 +341,12 @@ void CameraServer::setResolution(int width, int height) {
         _config.resolution = 3;
     } else if (width == 1280 && height == 960) {
         _config.resolution = 4;
+    } else if (width == 1600 && height == 1200) {
+        _config.resolution = 5;
+    } else if (width == 2048 && height == 1536) {
+        _config.resolution = 6;
+    } else if (width == 2560 && height == 1920) {
+        _config.resolution = 7;
     } else {
         _config.resolution = 2;  // 默认 SVGA
     }

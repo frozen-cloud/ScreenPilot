@@ -24,7 +24,7 @@ struct WifiConfig {
 // 摄像头配置
 // ============================================
 struct CameraConfig {
-    uint8_t resolution;      // 0=QVGA, 1=VGA, 2=SVGA, 3=XGA, 4=SXGA
+    uint8_t resolution;      // 0=QVGA, 1=VGA, 2=SVGA, 3=XGA, 4=SXGA, 5=UXGA, 6=QXGA, 7=QSXGA(5MP)
     uint8_t jpegQuality;     // 1-63, 越小质量越高
     uint8_t distanceCm;      // 摄像头距离 (cm)
 
@@ -38,6 +38,9 @@ struct CameraConfig {
             case 2: width = 800; height = 600; break;  // SVGA (默认)
             case 3: width = 1024; height = 768; break; // XGA
             case 4: width = 1280; height = 960; break; // SXGA
+            case 5: width = 1600; height = 1200; break; // UXGA (2MP)
+            case 6: width = 2048; height = 1536; break; // QXGA (3MP)
+            case 7: width = 2560; height = 1920; break; // QSXGA (5MP)
             default: width = 800; height = 600; break;
         }
     }
@@ -49,6 +52,9 @@ struct CameraConfig {
             case 2: return "SVGA (800x600)";
             case 3: return "XGA (1024x768)";
             case 4: return "SXGA (1280x960)";
+            case 5: return "UXGA (1600x1200)";
+            case 6: return "QXGA (2048x1536)";
+            case 7: return "QSXGA (2560x1920)";
             default: return "Unknown";
         }
     }

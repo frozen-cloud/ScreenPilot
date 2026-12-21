@@ -100,9 +100,10 @@ public:
             const char* key = kv.key().c_str();
             int value = kv.value().as<int>();
             if (strcmp(key, "resolution") == 0) {
-                static const uint16_t dims[5][2] = {
-                    {320, 240}, {640, 480}, {800, 600}, {1024, 768}, {1280, 960}};
-                int idx = value < 0 ? 0 : (value > 4 ? 4 : value);
+                static const uint16_t dims[8][2] = {
+                    {320, 240}, {640, 480}, {800, 600}, {1024, 768},
+                    {1280, 960}, {1600, 1200}, {2048, 1536}, {2560, 1920}};
+                int idx = value < 0 ? 0 : (value > 7 ? 7 : value);
                 cameraServer.setResolution(dims[idx][0], dims[idx][1]);
                 Serial.printf("CAM_SET resolution=%d (%dx%d)\n", idx, dims[idx][0], dims[idx][1]);
                 any = true;

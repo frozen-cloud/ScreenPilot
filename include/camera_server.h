@@ -15,7 +15,7 @@
 // 摄像头配置常量
 // ============================================================
 #define CAMERA_MODEL              "OV5640"
-#define MAX_JPEG_BUFFER_SIZE      (1024 * 150)  // 150KB，适应更高分辨率
+#define MAX_JPEG_BUFFER_SIZE      (1024 * 1024)  // 1MB，支持 5MP JPEG（OV5640 recv_size≈960KB）
 
 // OV2640 引脚配置 (ESP32-S3)
 // 引脚定义统一在 gpio_config.h 中，此处引用以保持与 esp-camera 库兼容

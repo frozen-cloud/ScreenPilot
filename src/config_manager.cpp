@@ -245,7 +245,7 @@ String ConfigManager::getValidationErrors() const {
     }
 
     // 摄像头校验
-    if (_config.camera.resolution > 4) {
+    if (_config.camera.resolution > 7) {
         errors += "摄像头分辨率设置无效\n";
     }
     if (_config.camera.jpegQuality < 1 || _config.camera.jpegQuality > 63) {

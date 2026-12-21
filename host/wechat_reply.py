@@ -262,17 +262,36 @@ def reply(dev: Device, entry: dict, cfg: dict, dry_run: bool):
     time.sleep(0.4)
 
     if ime == "pinyin" and pinyin:
-        # 2) type pinyin, press SPACE to choose the 1st Chinese candidate, then ENTER to send
+        # 2) type pinyin, press SPACE to choose the 1st Chinese candidate
         if not dev.command("INPUT", {"text": pinyin, "confirm": "space"}):
             LOG.error("input pinyin failed")
             return
         time.sleep(0.4)
-        dev.command("KEY_PRESS", {"key": "ENTER"})
+        send_text(dev, cfg)
         LOG.info("replied (pinyin): %s -> %s", display, pinyin)
     else:
         text = ascii_text or display
         dev.command("INPUT", {"text": text, "confirm": "enter"})
         LOG.info("replied: %s", text)
+
+
+def send_text(dev: Device, cfg: dict):
+    """Send the message currently in the WeChat input box.
+
+    Android WeChat treats ENTER as newline by default, so the reliable path is:
+    hide the keyboard (BACK) then TAP the green send button at the bottom-right.
+    Set send_mode="enter" if the phone has 微信-设置-聊天-回车键发送消息 enabled.
+    """
+    mode = cfg.get("send_mode", "tap")
+    if mode == "enter":
+        dev.command("KEY_PRESS", {"key": "ENTER"})
+        return
+    # tap the send button; coordinates are stable only while the keyboard is hidden
+    dev.command("KEY_PRESS", {"key": "BACK"})
+    time.sleep(0.9)
+    sx, sy = cfg.get("send_point", [985, 2267])
+    if not dev.command("TAP", {"x": sx, "y": sy}):
+        LOG.error("tap send button failed")
 
 
 def main():
